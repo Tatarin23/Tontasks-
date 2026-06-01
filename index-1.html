@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TonTasks</title>
+
+<!-- Telegram WebApp SDK -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<!-- AdsGram SDK (подключи свой Block ID после регистрации на adsgram.ai) -->
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+/* =========================================================
+   TOKENS & RESET
+   ========================================================= */
+:root {
+  --bg:        #090d12;
+  --s1:        #0f1520;
+  --s2:        #141c2a;
+  --s3:        #1a2335;
+  --border:    #1e2d45;
+  --border2:   #243352;
+  --ton:       #0098ea;
+  --ton-dim:   rgba(0,152,234,0.12);
+  --ton-glow:  rgba(0,152,234,0.25);
+  --gold:      #f59e0b;
+  --gold-dim:  rgba(245,158,11,0.12);
+  --green:     #10b981;
+  --green-dim: rgba(16,185,129,0.12);
+  --red:       #ef4444;
+  --text:      #e2eaf5;
+  --muted:     #5a7399;
+  --muted2:    #3d5577;
+  --radius:    14px;
+  --radius-sm: 8px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+body {
+  font-family: 'Manrope', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  padding-bottom: 90px;
+}
+
+/* bg texture */
+body::before {
+  content:'';
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% -10%, rgba(0,152,234,0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 30% at 100% 100%, rgba(16,185,129,0.05) 0%, transparent 60%);
+}
+
+.wrap { position:relative; z-index:1; max-width:480px; margin:0 auto; padding:0 16px; }
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+.header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 18px 0 14px;
+}
+.logo {
+  display:flex; align-items:center; gap:10px;
+}
+.logo-gem {
+  width:36px; height:36px; border-radius:10px;
+  background: linear-gradient(135deg, #0098ea, #00d4ff);
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; box-shadow: 0 0 16px var(--ton-glow);
+  flex-shrink:0;
+}
+.logo-name {
+  font-family:'Space Mono', monospace;
+  font-size:18px; font-weight:700; letter-spacing:-0.5px;
+  color:#fff;
+}
+.logo-name span { color:var(--ton); }
+
+.lang-btn {
+  font-family:'Space Mono', monospace;
+  font-size:11px; font-weight:700; letter-spacing:2px;
+  background:var(--s2); border:1px solid var(--border);
+  color:var(--muted); padding:6px 12px; border-radius:20px;
+  cursor:pointer; transition:all 0.2s; user-select:none;
+}
+.lang-btn:hover { border-color:var(--ton); color:var(--ton); }
+
+/* =========================================================
+   BALANCE CARD
+   ========================================================= */
+.balance-card {
+  background: linear-gradient(135deg, #0f2035, #0a1525);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin: 4px 0 20px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.balance-card::before {
+  content:'';
+  position:absolute; top:-30px; right:-30px;
+  width:120px; height:120px; border-radius:50%;
+  background: radial-gradient(circle, rgba(0,152,234,0.15), transparent 70%);
+  pointer-events:none;
+}
+.balance-card::after {
+  content:'TON';
+  position:absolute; bottom:12px; right:16px;
+  font-family:'Space Mono',monospace; font-size:48px; font-weight:700;
+  color:rgba(0,152,234,0.06); letter-spacing:-2px;
+  pointer-events:none; user-select:none;
+}
+.bal-label {
+  font-size:11px; font-weight:700; letter-spacing:3px;
+  text-transform:uppercase; color:var(--muted); margin-bottom:8px;
+}
+.bal-amount {
+  display:flex; align-items:baseline; gap:8px; margin-bottom:14px;
+}
+.bal-num {
+  font-family:'Space Mono',monospace;
+  font-size:38px; font-weight:700; color:#fff; line-height:1;
+}
+.bal-unit {
+  font-family:'Space Mono',monospace;
+  font-size:16px; font-weight:700; color:var(--ton);
+}
+.bal-row {
+  display:flex; gap:10px;
+}
+.bal-stat {
+  flex:1; background:rgba(0,0,0,0.25); border-radius:var(--radius-sm);
+  padding:8px 10px; border:1px solid rgba(255,255,255,0.04);
+}
+.bstat-l { font-size:10px; color:var(--muted); margin-bottom:2px; letter-spacing:1px; }
+.bstat-v { font-size:14px; font-weight:700; color:#fff; }
+.bstat-v.green { color:var(--green); }
+.bstat-v.gold  { color:var(--gold); }
+
+/* =========================================================
+   STREAK BANNER
+   ========================================================= */
+.streak-banner {
+  background: linear-gradient(90deg, rgba(245,158,11,0.12), rgba(245,158,11,0.05));
+  border: 1px solid rgba(245,158,11,0.25);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  display: flex; align-items:center; gap:12px;
+  margin-bottom: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  animation: pulse-gold 3s infinite;
+}
+.streak-banner:hover { border-color: rgba(245,158,11,0.5); }
+@keyframes pulse-gold {
+  0%,100% { box-shadow: 0 0 0 rgba(245,158,11,0); }
+  50%      { box-shadow: 0 0 16px rgba(245,158,11,0.15); }
+}
+.streak-icon { font-size:28px; flex-shrink:0; }
+.streak-body { flex:1; }
+.streak-title { font-size:13px; font-weight:700; color:#fff; margin-bottom:2px; }
+.streak-sub   { font-size:11px; color:var(--gold); }
+.streak-arrow { font-size:18px; color:var(--gold); }
+
+/* STREAK DOTS */
+.streak-dots {
+  display:flex; gap:6px; margin-top:10px; justify-content:center;
+  padding: 0 0 4px;
+}
+.dot {
+  width:32px; height:32px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:700; font-family:'Space Mono',monospace;
+  border:2px solid var(--border);
+  background:var(--s2); color:var(--muted);
+  flex-shrink:0; transition:all 0.3s;
+}
+.dot.done { background:var(--gold); border-color:var(--gold); color:#000; }
+.dot.today { border-color:var(--gold); color:var(--gold); animation:dot-pulse 1.5s infinite; }
+@keyframes dot-pulse {
+  0%,100%{ box-shadow:0 0 0 rgba(245,158,11,0); }
+  50%    { box-shadow:0 0 0 4px rgba(245,158,11,0.2); }
+}
+
+/* =========================================================
+   SECTION HEADER
+   ========================================================= */
+.sec-head {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:12px;
+}
+.sec-title {
+  font-size:13px; font-weight:800; letter-spacing:2px;
+  text-transform:uppercase; color:var(--muted);
+  display:flex; align-items:center; gap:8px;
+}
+.sec-title::before { content:'//'; color:var(--ton); font-family:'Space Mono',monospace; }
+.sec-count {
+  font-family:'Space Mono',monospace; font-size:11px;
+  background:var(--ton-dim); color:var(--ton);
+  padding:3px 10px; border-radius:20px; border:1px solid rgba(0,152,234,0.2);
+}
+
+/* =========================================================
+   TASK CARDS
+   ========================================================= */
+.tasks { display:flex; flex-direction:column; gap:10px; margin-bottom:28px; }
+
+.task-card {
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px 16px;
+  display:flex; align-items:center; gap:14px;
+  position:relative; overflow:hidden;
+  transition: all 0.25s; cursor:pointer;
+  -webkit-user-select:none; user-select:none;
+}
+.task-card::before {
+  content:''; position:absolute; left:0; top:0; bottom:0; width:3px;
+  background:var(--border); transition: background 0.25s;
+}
+.task-card:not(.done):not(.locked):hover {
+  border-color: var(--border2);
+  background: var(--s2);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+.task-card:not(.done):not(.locked):hover::before { background:var(--ton); }
+.task-card.done { opacity:0.55; }
+.task-card.done::before { background:var(--green); }
+.task-card.special::before { background:var(--gold); }
+.task-card.locked { opacity:0.4; cursor:not-allowed; }
+
+/* ripple */
+.task-card:not(.done):not(.locked):active::after {
+  content:''; position:absolute; inset:0;
+  background:rgba(0,152,234,0.08); pointer-events:none;
+}
+
+.task-icon {
+  width:44px; height:44px; border-radius:12px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px; flex-shrink:0;
+  background:var(--s2); border:1px solid var(--border);
+}
+.task-card.done .task-icon { background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.25); }
+.task-card.special .task-icon { background:var(--gold-dim); border-color:rgba(245,158,11,0.3); }
+
+.task-body { flex:1; min-width:0; }
+.task-name {
+  font-size:14px; font-weight:700; color:#fff;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  margin-bottom:3px;
+}
+.task-desc { font-size:11px; color:var(--muted); line-height:1.4; }
+
+.task-right { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0; }
+.task-reward {
+  font-family:'Space Mono',monospace; font-size:13px; font-weight:700;
+  color:var(--ton); background:var(--ton-dim);
+  padding:4px 10px; border-radius:20px;
+  border:1px solid rgba(0,152,234,0.2);
+  white-space:nowrap;
+}
+.task-card.special .task-reward { color:var(--gold); background:var(--gold-dim); border-color:rgba(245,158,11,0.2); }
+.task-card.done .task-reward { color:var(--green); background:var(--green-dim); border-color:rgba(16,185,129,0.2); }
+
+.task-done-badge {
+  font-size:18px;
+}
+
+/* =========================================================
+   REFERRAL CARD
+   ========================================================= */
+.ref-card {
+  background: linear-gradient(135deg, #0d1e12, #091512);
+  border: 1px solid rgba(16,185,129,0.25);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 28px;
+  position:relative; overflow:hidden;
+}
+.ref-card::before {
+  content:'';
+  position:absolute; top:-20px; right:-20px;
+  width:100px; height:100px; border-radius:50%;
+  background:radial-gradient(circle, rgba(16,185,129,0.12), transparent 70%);
+}
+.ref-title {
+  font-size:16px; font-weight:800; color:#fff; margin-bottom:4px;
+}
+.ref-sub { font-size:12px; color:#6ee7b7; margin-bottom:16px; line-height:1.5; }
+
+.ref-stats { display:flex; gap:10px; margin-bottom:16px; }
+.ref-stat {
+  flex:1; background:rgba(0,0,0,0.3); border-radius:var(--radius-sm);
+  padding:10px; text-align:center; border:1px solid rgba(16,185,129,0.12);
+}
+.rstat-v { font-family:'Space Mono',monospace; font-size:22px; font-weight:700; color:var(--green); }
+.rstat-l { font-size:10px; color:var(--muted); margin-top:2px; letter-spacing:1px; }
+
+.ref-input-row { display:flex; gap:8px; }
+.ref-link-box {
+  flex:1; background:rgba(0,0,0,0.35);
+  border:1px solid rgba(16,185,129,0.2);
+  border-radius:var(--radius-sm);
+  padding:10px 12px;
+  font-family:'Space Mono',monospace; font-size:11px;
+  color:var(--green); white-space:nowrap; overflow:hidden;
+  text-overflow:ellipsis;
+}
+.copy-btn {
+  background:var(--green); color:#000;
+  border:none; border-radius:var(--radius-sm);
+  padding:10px 16px; font-family:'Space Mono',monospace;
+  font-size:12px; font-weight:700; cursor:pointer;
+  transition:all 0.2s; flex-shrink:0;
+  display:flex; align-items:center; gap:6px;
+}
+.copy-btn:hover { background:#34d399; }
+.copy-btn.copied { background:#059669; }
+
+.invite-btn {
+  width:100%; margin-top:10px;
+  background:rgba(16,185,129,0.12);
+  border:1px solid rgba(16,185,129,0.3);
+  border-radius:var(--radius-sm);
+  padding:11px; font-size:13px; font-weight:700;
+  color:var(--green); cursor:pointer; transition:all 0.2s;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.invite-btn:hover { background:rgba(16,185,129,0.2); }
+
+/* =========================================================
+   AD BLOCK
+   ========================================================= */
+.ad-card {
+  background: var(--s1);
+  border: 1px solid rgba(0,152,234,0.2);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 28px;
+  text-align:center;
+}
+.ad-label {
+  font-size:10px; letter-spacing:3px; color:var(--muted);
+  text-transform:uppercase; font-family:'Space Mono',monospace;
+  margin-bottom:10px;
+}
+.watch-ad-btn {
+  width:100%;
+  background: linear-gradient(90deg, var(--ton), #00b8ff);
+  border:none; border-radius:var(--radius-sm);
+  padding:13px; font-size:14px; font-weight:800;
+  color:#000; cursor:pointer; transition:all 0.2s;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  box-shadow: 0 4px 20px rgba(0,152,234,0.3);
+}
+.watch-ad-btn:hover { box-shadow: 0 6px 28px rgba(0,152,234,0.5); transform:translateY(-1px); }
+.watch-ad-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; box-shadow:none; }
+.ad-sub { font-size:11px; color:var(--muted); margin-top:8px; }
+
+/* =========================================================
+   BOTTOM NAV
+   ========================================================= */
+.bottom-nav {
+  position:fixed; bottom:0; left:0; right:0; z-index:100;
+  background:rgba(9,13,18,0.95);
+  backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);
+  display:flex;
+}
+.nav-item {
+  flex:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:10px 4px 12px;
+  cursor:pointer; transition:all 0.2s;
+  color:var(--muted); font-size:10px; font-weight:700;
+  letter-spacing:1px; gap:4px;
+}
+.nav-item:hover { color:var(--ton); }
+.nav-item.active { color:var(--ton); }
+.nav-icon { font-size:22px; transition:transform 0.2s; }
+.nav-item.active .nav-icon { transform:scale(1.15); }
+
+/* =========================================================
+   PAGES
+   ========================================================= */
+.page { display:none; }
+.page.active { display:block; animation:fadein 0.25s ease; }
+@keyframes fadein { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+/* =========================================================
+   LEADERBOARD
+   ========================================================= */
+.lb-list { display:flex; flex-direction:column; gap:8px; margin-bottom:20px; }
+.lb-item {
+  display:flex; align-items:center; gap:12px;
+  background:var(--s1); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:12px 14px;
+}
+.lb-rank {
+  font-family:'Space Mono',monospace; font-size:13px; font-weight:700;
+  color:var(--muted); min-width:22px; text-align:center;
+}
+.lb-rank.gold   { color:#f59e0b; }
+.lb-rank.silver { color:#94a3b8; }
+.lb-rank.bronze { color:#b45309; }
+.lb-avatar { font-size:24px; flex-shrink:0; }
+.lb-name { flex:1; font-size:13px; font-weight:700; color:#fff; }
+.lb-val {
+  font-family:'Space Mono',monospace; font-size:12px;
+  color:var(--ton); font-weight:700;
+}
+.lb-item.me { background:var(--ton-dim); border-color:rgba(0,152,234,0.3); }
+
+/* =========================================================
+   PROFILE
+   ========================================================= */
+.profile-head {
+  text-align:center; padding:20px 0;
+}
+.profile-avatar {
+  width:80px; height:80px; border-radius:50%;
+  background: linear-gradient(135deg, var(--ton), #00d4ff);
+  margin:0 auto 12px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:36px; box-shadow:0 0 30px var(--ton-glow);
+}
+.profile-name { font-size:20px; font-weight:800; color:#fff; margin-bottom:4px; }
+.profile-level {
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--ton-dim); border:1px solid rgba(0,152,234,0.25);
+  padding:4px 12px; border-radius:20px;
+  font-size:11px; font-weight:700; color:var(--ton); letter-spacing:2px;
+}
+
+.stats-grid {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:10px; margin:20px 0;
+}
+.stat-card {
+  background:var(--s1); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:14px;
+  text-align:center;
+}
+.sc-icon { font-size:24px; margin-bottom:6px; }
+.sc-val { font-family:'Space Mono',monospace; font-size:20px; font-weight:700; color:#fff; margin-bottom:2px; }
+.sc-label { font-size:10px; color:var(--muted); letter-spacing:1px; }
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+.toast {
+  position:fixed; top:20px; left:50%; transform:translateX(-50%);
+  background:#1a2335; border:1px solid var(--border2);
+  border-radius:30px; padding:10px 20px;
+  font-size:13px; font-weight:700; color:#fff;
+  z-index:9999; opacity:0; pointer-events:none;
+  transition:opacity 0.3s, top 0.3s;
+  white-space:nowrap;
+  display:flex; align-items:center; gap:8px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.5);
+}
+.toast.show { opacity:1; top:28px; }
+
+/* =========================================================
+   MODAL
+   ========================================================= */
+.modal-overlay {
+  position:fixed; inset:0; z-index:500;
+  background:rgba(0,0,0,0.7); backdrop-filter:blur(8px);
+  display:flex; align-items:flex-end; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity 0.25s;
+}
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal {
+  background:var(--s1); border:1px solid var(--border2);
+  border-radius:24px 24px 0 0; padding:24px 20px 36px;
+  width:100%; max-width:480px;
+  transform:translateY(40px); transition:transform 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.modal-overlay.open .modal { transform:translateY(0); }
+.modal-handle {
+  width:36px; height:4px; border-radius:2px;
+  background:var(--border2); margin:0 auto 20px; cursor:pointer;
+}
+.modal-icon { font-size:48px; text-align:center; margin-bottom:12px; }
+.modal-title { font-size:20px; font-weight:800; color:#fff; text-align:center; margin-bottom:6px; }
+.modal-desc { font-size:13px; color:var(--muted); text-align:center; line-height:1.6; margin-bottom:20px; }
+.modal-reward {
+  background:var(--ton-dim); border:1px solid rgba(0,152,234,0.25);
+  border-radius:var(--radius-sm); padding:12px;
+  text-align:center; margin-bottom:20px;
+}
+.modal-reward-val {
+  font-family:'Space Mono',monospace; font-size:28px; font-weight:700; color:var(--ton);
+}
+.modal-reward-label { font-size:11px; color:var(--muted); margin-top:2px; letter-spacing:1px; }
+.modal-go-btn {
+  width:100%; padding:14px;
+  background:linear-gradient(90deg, var(--ton), #00b8ff);
+  border:none; border-radius:var(--radius-sm);
+  font-size:15px; font-weight:800; color:#000; cursor:pointer;
+  box-shadow:0 4px 20px rgba(0,152,234,0.3);
+  transition:all 0.2s;
+}
+.modal-go-btn:hover { box-shadow:0 6px 28px rgba(0,152,234,0.5); }
+.modal-cancel {
+  width:100%; padding:12px; margin-top:8px;
+  background:transparent; border:none;
+  font-size:14px; color:var(--muted); cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- TASK MODAL -->
+<div class="modal-overlay" id="taskModal">
+  <div class="modal">
+    <div class="modal-handle" onclick="closeModal()"></div>
+    <div class="modal-icon" id="mIcon">🎯</div>
+    <div class="modal-title" id="mTitle">Задание</div>
+    <div class="modal-desc" id="mDesc">Описание задания</div>
+    <div class="modal-reward">
+      <div class="modal-reward-val" id="mReward">+0.05 TON</div>
+      <div class="modal-reward-label" id="mRewardLabel">НАГРАДА</div>
+    </div>
+    <button class="modal-go-btn" id="mGoBtn" onclick="completeTask()">Выполнить →</button>
+    <button class="modal-cancel" onclick="closeModal()" id="mCancel">Отмена</button>
+  </div>
+</div>
+
+<!-- PAGES -->
+<div class="page active" id="page-tasks">
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo">
+      <div class="logo-gem">💎</div>
+      <div class="logo-name">Ton<span>Tasks</span></div>
+    </div>
+    <div class="lang-btn" id="langBtn" onclick="toggleLang()">RU / EN</div>
+  </div>
+
+  <!-- BALANCE -->
+  <div class="balance-card">
+    <div class="bal-label" data-i18n="balance">Мой баланс</div>
+    <div class="bal-amount">
+      <div class="bal-num" id="balNum">0.000</div>
+      <div class="bal-unit">TON</div>
+    </div>
+    <div class="bal-row">
+      <div class="bal-stat">
+        <div class="bstat-l" data-i18n="tasks_done">Выполнено</div>
+        <div class="bstat-v green" id="tasksDoneCount">0</div>
+      </div>
+      <div class="bal-stat">
+        <div class="bstat-l" data-i18n="streak">Стрик</div>
+        <div class="bstat-v gold" id="streakDisplay">🔥 0 дн.</div>
+      </div>
+      <div class="bal-stat">
+        <div class="bstat-l" data-i18n="invited">Рефералы</div>
+        <div class="bstat-v" id="refCount" style="color:var(--text)">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STREAK BANNER -->
+  <div class="streak-banner" onclick="doCheckin()" id="streakBanner">
+    <div class="streak-icon">🔥</div>
+    <div class="streak-body">
+      <div class="streak-title" id="streakTitle" data-i18n="checkin_title">Ежедневный чек-ин!</div>
+      <div class="streak-sub" id="streakSub">+0.01 TON за вход сегодня</div>
+    </div>
+    <div class="streak-arrow">→</div>
+  </div>
+  <div class="streak-dots" id="streakDots"></div>
+
+  <!-- TASKS -->
+  <div style="margin-top:24px;">
+    <div class="sec-head">
+      <div class="sec-title" data-i18n="tasks_title">Задания</div>
+      <div class="sec-count" id="tasksRemaining">0 осталось</div>
+    </div>
+    <div class="tasks" id="taskList"></div>
+  </div>
+
+  <!-- AD BLOCK -->
+  <div class="ad-card">
+    <div class="ad-label" data-i18n="watch_ad_label">Посмотри рекламу — получи TON</div>
+    <button class="watch-ad-btn" id="adBtn" onclick="watchAd()">
+      <span>▶</span>
+      <span data-i18n="watch_ad_btn">Смотреть видео</span>
+      <span style="background:rgba(0,0,0,0.2);padding:2px 8px;border-radius:12px;font-size:11px;">+0.005 TON</span>
+    </button>
+    <div class="ad-sub" id="adSub" data-i18n="ad_sub">Доступно раз в 30 минут</div>
+  </div>
+
+</div>
+</div>
+
+<!-- REFERRAL PAGE -->
+<div class="page" id="page-ref">
+<div class="wrap" style="padding-top:20px;">
+  <div style="margin-bottom:16px;">
+    <div class="sec-title" data-i18n="ref_page_title">Рефералы</div>
+  </div>
+  <div class="ref-card">
+    <div class="ref-title" data-i18n="ref_title">🤝 Приглашай — зарабатывай</div>
+    <div class="ref-sub" data-i18n="ref_sub">За каждого друга ты получаешь <strong style="color:#fff">+0.02 TON</strong>. За каждое их задание — ещё <strong style="color:#fff">10%</strong> сверху.</div>
+    <div class="ref-stats">
+      <div class="ref-stat">
+        <div class="rstat-v" id="refTotal">0</div>
+        <div class="rstat-l" data-i18n="ref_friends">Друзей</div>
+      </div>
+      <div class="ref-stat">
+        <div class="rstat-v" id="refEarned">0.000</div>
+        <div class="rstat-l" data-i18n="ref_earned">TON заработано</div>
+      </div>
+    </div>
+    <div class="ref-input-row">
+      <div class="ref-link-box" id="refLinkBox">t.me/TonTasksBot?start=user123</div>
+      <button class="copy-btn" id="copyBtn" onclick="copyRef()">📋 <span data-i18n="copy">Копировать</span></button>
+    </div>
+    <button class="invite-btn" onclick="shareRef()">
+      <span>📤</span>
+      <span data-i18n="invite_btn">Поделиться в Telegram</span>
+    </button>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="sec-title" style="margin-bottom:12px;" data-i18n="how_works">Как работает</div>
+  <div class="tasks" id="refSteps"></div>
+</div>
+</div>
+
+<!-- LEADERBOARD PAGE -->
+<div class="page" id="page-lb">
+<div class="wrap" style="padding-top:20px;">
+  <div class="sec-head" style="margin-bottom:16px;">
+    <div class="sec-title" data-i18n="lb_title">Топ игроков</div>
+    <div class="sec-count" id="lbWeek">Эта неделя</div>
+  </div>
+  <div class="lb-list" id="lbList"></div>
+</div>
+</div>
+
+<!-- PROFILE PAGE -->
+<div class="page" id="page-profile">
+<div class="wrap" style="padding-top:10px;">
+  <div class="profile-head">
+    <div class="profile-avatar" id="profileAvatar">👤</div>
+    <div class="profile-name" id="profileName">Загрузка...</div>
+    <div class="profile-level" data-i18n="level">⚡ НОВИЧОК</div>
+  </div>
+  <div class="stats-grid" id="profileStats"></div>
+  <div class="sec-title" style="margin:20px 0 12px;" data-i18n="achievements">Достижения</div>
+  <div class="tasks" id="achieveList"></div>
+</div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="nav-item active" onclick="switchPage('tasks',this)">
+    <div class="nav-icon">⚡</div>
+    <div data-i18n="nav_tasks">Задания</div>
+  </div>
+  <div class="nav-item" onclick="switchPage('ref',this)">
+    <div class="nav-icon">🤝</div>
+    <div data-i18n="nav_ref">Рефералы</div>
+  </div>
+  <div class="nav-item" onclick="switchPage('lb',this)">
+    <div class="nav-icon">🏆</div>
+    <div data-i18n="nav_lb">Рейтинг</div>
+  </div>
+  <div class="nav-item" onclick="switchPage('profile',this)">
+    <div class="nav-icon">👤</div>
+    <div data-i18n="nav_profile">Профиль</div>
+  </div>
+</nav>
+
+<script>
+/* =========================================================
+   i18n
+   ========================================================= */
+const i18n = {
+  ru: {
+    balance: 'Мой баланс', tasks_done: 'Выполнено', streak: 'Стрик', invited: 'Рефералы',
+    checkin_title: 'Ежедневный чек-ин!',
+    tasks_title: 'Задания', watch_ad_label: 'Посмотри рекламу — получи TON',
+    watch_ad_btn: 'Смотреть видео', ad_sub: 'Доступно раз в 30 минут',
+    ref_page_title: 'Рефералы', ref_title: '🤝 Приглашай — зарабатывай',
+    ref_sub: 'За каждого друга ты получаешь <strong style="color:#fff">+0.02 TON</strong>. За каждое их задание — ещё <strong style="color:#fff">10%</strong> сверху.',
+    ref_friends: 'Друзей', ref_earned: 'TON заработано',
+    copy: 'Копировать', invite_btn: 'Поделиться в Telegram',
+    how_works: 'Как работает', lb_title: 'Топ игроков',
+    level: '⚡ НОВИЧОК', achievements: 'Достижения',
+    nav_tasks: 'Задания', nav_ref: 'Рефералы', nav_lb: 'Рейтинг', nav_profile: 'Профиль',
+    reward_label: 'НАГРАДА', cancel: 'Отмена', go_btn: 'Выполнить →',
+    tasks_left: 'осталось', done_badge: '✓ выполнено',
+    toast_copied: '✅ Ссылка скопирована!',
+    toast_checkin: '🔥 Чек-ин засчитан! +0.01 TON',
+    toast_checkin_done: '✅ Уже отмечено сегодня',
+    toast_task_done: '✅ Задание выполнено!',
+    toast_ad: '📺 Реклама загружается...',
+    toast_ad_reward: '💎 +0.005 TON за просмотр!',
+  },
+  en: {
+    balance: 'My Balance', tasks_done: 'Completed', streak: 'Streak', invited: 'Referrals',
+    checkin_title: 'Daily Check-in!',
+    tasks_title: 'Tasks', watch_ad_label: 'Watch an ad — earn TON',
+    watch_ad_btn: 'Watch video', ad_sub: 'Available once per 30 minutes',
+    ref_page_title: 'Referrals', ref_title: '🤝 Invite — Earn',
+    ref_sub: 'For each friend you get <strong style="color:#fff">+0.02 TON</strong>. For each of their tasks — extra <strong style="color:#fff">10%</strong>.',
+    ref_friends: 'Friends', ref_earned: 'TON earned',
+    copy: 'Copy', invite_btn: 'Share on Telegram',
+    how_works: 'How it works', lb_title: 'Top Players',
+    level: '⚡ BEGINNER', achievements: 'Achievements',
+    nav_tasks: 'Tasks', nav_ref: 'Referrals', nav_lb: 'Leaderboard', nav_profile: 'Profile',
+    reward_label: 'REWARD', cancel: 'Cancel', go_btn: 'Complete →',
+    tasks_left: 'left', done_badge: '✓ done',
+    toast_copied: '✅ Link copied!',
+    toast_checkin: '🔥 Check-in done! +0.01 TON',
+    toast_checkin_done: '✅ Already checked in today',
+    toast_task_done: '✅ Task completed!',
+    toast_ad: '📺 Loading ad...',
+    toast_ad_reward: '💎 +0.005 TON for watching!',
+  }
+};
+let lang = 'ru';
+
+function t(key) { return i18n[lang][key] || key; }
+
+function toggleLang() {
+  lang = lang === 'ru' ? 'en' : 'ru';
+  document.getElementById('langBtn').textContent = lang === 'ru' ? 'RU / EN' : 'EN / RU';
+  applyI18n();
+  renderAll();
+}
+
+function applyI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    el.innerHTML = t(k);
+  });
+}
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const STATE_KEY = 'tontasks_v2';
+let state = JSON.parse(localStorage.getItem(STATE_KEY) || 'null') || {
+  balance: 0,
+  tasksDone: [],
+  checkinDays: [],     // array of date strings "2024-01-15"
+  streak: 0,
+  refs: 0,
+  refEarned: 0,
+  adLastTime: 0,
+  userId: Math.floor(Math.random()*1000000),
+};
+function save() { localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
+
+function todayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+
+/* =========================================================
+   TASK DATA
+   ========================================================= */
+const TASKS_RU = [
+  {
+    id:'tg1', icon:'📢', name:'Подписаться на TonTasks',
+    desc:'Подпишись на наш официальный Telegram канал с новостями и новыми заданиями.',
+    reward:0.02, url:'https://t.me/TonTasksOfficial', type:'tg'
+  },
+  {
+    id:'tg2', icon:'💎', name:'Крипто канал | TON Сигналы',
+    desc:'Подпишись на канал с ежедневными TON и крипто аналитиками.',
+    reward:0.015, url:'https://t.me/YourCryptoChannel', type:'tg'
+  },
+  {
+    id:'tg3', icon:'🚀', name:'Заработок в Telegram KZ',
+    desc:'Подпишись на канал про заработок в интернете для СНГ аудитории.',
+    reward:0.015, url:'https://t.me/YourEarnChannel', type:'tg'
+  },
+  {
+    id:'ex1', icon:'🏦', name:'Регистрация на MEXC',
+    desc:'Зарегистрируйся на бирже MEXC через реферальную ссылку и получи TON бонус.',
+    reward:0.05, url:'https://www.mexc.com/register?inviteCode=YOUR_CODE', type:'exchange', special:true
+  },
+  {
+    id:'ex2', icon:'📊', name:'Регистрация на Bybit',
+    desc:'Создай аккаунт на Bybit — одной из крупнейших крипто бирж мира.',
+    reward:0.05, url:'https://www.bybit.com/invite?ref=YOUR_CODE', type:'exchange', special:true
+  },
+  {
+    id:'ex3', icon:'🌐', name:'OKX — Бонус новым',
+    desc:'Зарегистрируйся на OKX и получи приветственный бонус для новых пользователей.',
+    reward:0.04, url:'https://www.okx.com/join/YOUR_CODE', type:'exchange', special:true
+  },
+  {
+    id:'ref1', icon:'👥', name:'Пригласить 1 друга',
+    desc:'Поделись своей реферальной ссылкой и пригласи первого друга в TonTasks.',
+    reward:0.02, url:null, type:'ref'
+  },
+  {
+    id:'ref2', icon:'🌟', name:'Пригласить 5 друзей',
+    desc:'Пригласи 5 друзей и получи большой бонус. Рефералы отображаются на странице "Рефералы".',
+    reward:0.1, url:null, type:'ref', locked:true
+  },
+];
+
+const TASKS_EN = [
+  {
+    id:'tg1', icon:'📢', name:'Subscribe to TonTasks',
+    desc:'Subscribe to our official Telegram channel with news and new tasks.',
+    reward:0.02, url:'https://t.me/TonTasksOfficial', type:'tg'
+  },
+  {
+    id:'tg2', icon:'💎', name:'Crypto Channel | TON Signals',
+    desc:'Subscribe to the channel with daily TON and crypto analytics.',
+    reward:0.015, url:'https://t.me/YourCryptoChannel', type:'tg'
+  },
+  {
+    id:'tg3', icon:'🚀', name:'Online Earn CIS',
+    desc:'Subscribe to an earning-online channel for CIS audiences.',
+    reward:0.015, url:'https://t.me/YourEarnChannel', type:'tg'
+  },
+  {
+    id:'ex1', icon:'🏦', name:'Register on MEXC',
+    desc:'Register on MEXC exchange through a referral link and receive a TON bonus.',
+    reward:0.05, url:'https://www.mexc.com/register?inviteCode=YOUR_CODE', type:'exchange', special:true
+  },
+  {
+    id:'ex2', icon:'📊', name:'Register on Bybit',
+    desc:'Create an account on Bybit — one of the largest crypto exchanges in the world.',
+    reward:0.05, url:'https://www.bybit.com/invite?ref=YOUR_CODE', type:'exchange', special:true
+  },
+  {
+    id:'ex3', icon:'🌐', name:'OKX — New User Bonus',
+    desc:'Register on OKX and receive a welcome bonus for new users.',
+    reward:0.04, url:'https://www.okx.com/join/YOUR_CODE', type:'exchange', special:true
+  },
+  {
+    id:'ref1', icon:'👥', name:'Invite 1 Friend',
+    desc:'Share your referral link and invite your first friend to TonTasks.',
+    reward:0.02, url:null, type:'ref'
+  },
+  {
+    id:'ref2', icon:'🌟', name:'Invite 5 Friends',
+    desc:'Invite 5 friends and get a big bonus. Referrals are shown on the Referrals page.',
+    reward:0.1, url:null, type:'ref', locked:true
+  },
+];
+
+function tasks() { return lang === 'ru' ? TASKS_RU : TASKS_EN; }
+
+/* =========================================================
+   CURRENT TASK FOR MODAL
+   ========================================================= */
+let currentTask = null;
+
+/* =========================================================
+   RENDER TASKS
+   ========================================================= */
+function renderTasks() {
+  const list = document.getElementById('taskList');
+  const tArr = tasks();
+  const done = state.tasksDone;
+  let remaining = 0;
+
+  list.innerHTML = tArr.map(task => {
+    const isDone = done.includes(task.id);
+    const isLocked = task.locked && state.refs < 4;
+    if (!isDone && !isLocked) remaining++;
+
+    return `
+    <div class="task-card${isDone?' done':''}${task.special?' special':''}${isLocked?' locked':''}"
+         onclick="${isLocked?'showToast(\"🔒 Пригласи 4+ друзей!\",\"gold\")':isDone?'':'openTask(\"'+task.id+'\")'}">
+      <div class="task-icon">${task.icon}</div>
+      <div class="task-body">
+        <div class="task-name">${task.name}</div>
+        <div class="task-desc">${isLocked?(lang==='ru'?'Нужно 4+ рефералов':'Need 4+ referrals'):task.desc.slice(0,55)+'…'}</div>
+      </div>
+      <div class="task-right">
+        ${isDone
+          ? `<div class="task-reward">✓</div>`
+          : `<div class="task-reward">+${task.reward.toFixed(3)} TON</div>`
+        }
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('tasksRemaining').textContent =
+    remaining + ' ' + t('tasks_left');
+  document.getElementById('tasksDoneCount').textContent = done.length;
+}
+
+/* =========================================================
+   OPEN TASK MODAL
+   ========================================================= */
+function openTask(id) {
+  const task = tasks().find(t => t.id === id);
+  if (!task) return;
+  currentTask = task;
+
+  document.getElementById('mIcon').textContent    = task.icon;
+  document.getElementById('mTitle').textContent   = task.name;
+  document.getElementById('mDesc').textContent    = task.desc;
+  document.getElementById('mReward').textContent  = '+' + task.reward.toFixed(3) + ' TON';
+  document.getElementById('mRewardLabel').textContent = t('reward_label');
+  document.getElementById('mGoBtn').textContent   = task.url
+    ? (lang==='ru'?'Открыть & выполнить →':'Open & complete →')
+    : t('go_btn');
+  document.getElementById('mCancel').textContent  = t('cancel');
+
+  document.getElementById('taskModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('taskModal').classList.remove('open');
+  currentTask = null;
+}
+
+function completeTask() {
+  if (!currentTask) return;
+  const task = currentTask;
+
+  // open url if exists
+  if (task.url) {
+    window.open(task.url, '_blank');
+  }
+
+  // mark done after 1.5s (simulate verification)
+  setTimeout(() => {
+    if (!state.tasksDone.includes(task.id)) {
+      state.tasksDone.push(task.id);
+      state.balance += task.reward;
+      if (task.type === 'ref') state.refs++;
+      save();
+    }
+    closeModal();
+    renderAll();
+    showToast(t('toast_task_done') + ' +' + task.reward.toFixed(3) + ' TON', 'green');
+  }, task.url ? 1500 : 300);
+}
+
+/* =========================================================
+   STREAK / CHECKIN
+   ========================================================= */
+function renderStreak() {
+  const today = todayStr();
+  const days = state.checkinDays;
+  const todayDone = days.includes(today);
+
+  // banner
+  const banner = document.getElementById('streakBanner');
+  const sub = document.getElementById('streakSub');
+  if (todayDone) {
+    banner.style.opacity = '0.5';
+    banner.style.cursor = 'default';
+    sub.textContent = lang === 'ru' ? '✅ Уже отмечено сегодня' : '✅ Already checked in today';
+  } else {
+    banner.style.opacity = '1';
+    banner.style.cursor = 'pointer';
+    sub.textContent = lang === 'ru' ? '+0.01 TON за вход сегодня' : '+0.01 TON for today\'s check-in';
+  }
+
+  // streak num
+  document.getElementById('streakDisplay').textContent = '🔥 ' + state.streak + (lang === 'ru' ? ' дн.' : ' d.');
+
+  // dots (last 7 days)
+  const dotsEl = document.getElementById('streakDots');
+  let html = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const dStr = d.toISOString().slice(0,10);
+    const done = days.includes(dStr);
+    const isToday = dStr === today;
+    const label = d.getDate();
+    html += `<div class="dot${done?' done':isToday&&!done?' today':''}">${label}</div>`;
+  }
+  dotsEl.innerHTML = html;
+}
+
+function doCheckin() {
+  const today = todayStr();
+  if (state.checkinDays.includes(today)) {
+    showToast(t('toast_checkin_done'));
+    return;
+  }
+  state.checkinDays.push(today);
+  state.balance += 0.01;
+
+  // calc streak
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  const yStr = yesterday.toISOString().slice(0,10);
+  if (state.checkinDays.includes(yStr)) {
+    state.streak++;
+  } else {
+    state.streak = 1;
+  }
+  save();
+  renderAll();
+  showToast(t('toast_checkin'));
+}
+
+/* =========================================================
+   BALANCE
+   ========================================================= */
+function renderBalance() {
+  document.getElementById('balNum').textContent = state.balance.toFixed(3);
+}
+
+/* =========================================================
+   AD BUTTON
+   ========================================================= */
+function watchAd() {
+  const now = Date.now();
+  const cooldown = 30 * 60 * 1000; // 30 min
+  if (now - state.adLastTime < cooldown) {
+    const left = Math.ceil((cooldown - (now - state.adLastTime)) / 60000);
+    showToast(lang === 'ru' ? `⏳ Подождите ещё ${left} мин.` : `⏳ Wait ${left} min.`);
+    return;
+  }
+  const btn = document.getElementById('adBtn');
+  btn.disabled = true;
+  showToast(t('toast_ad'));
+
+  // AdsGram integration
+  // Replace 'YOUR_BLOCK_ID' with real Block ID from adsgram.ai
+  try {
+    const AdController = window.Adsgram
+      ? window.Adsgram.init({ blockId: 'YOUR_BLOCK_ID' })
+      : null;
+
+    if (AdController) {
+      AdController.show().then(() => {
+        state.balance += 0.005;
+        state.adLastTime = Date.now();
+        save(); renderBalance();
+        showToast(t('toast_ad_reward'), 'gold');
+      }).catch(() => {
+        // fallback if ad not loaded
+        simulateAd(btn);
+      }).finally(() => { btn.disabled = false; });
+    } else {
+      simulateAd(btn);
+    }
+  } catch(e) { simulateAd(btn); }
+}
+
+function simulateAd(btn) {
+  // Demo mode — remove in production
+  setTimeout(() => {
+    state.balance += 0.005;
+    state.adLastTime = Date.now();
+    save(); renderBalance();
+    showToast(t('toast_ad_reward'), 'gold');
+    btn.disabled = false;
+  }, 2000);
+}
+
+/* =========================================================
+   REFERRAL
+   ========================================================= */
+function renderRef() {
+  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  const userId = tgUser?.id || state.userId;
+  const link = `https://t.me/TonTasksBot?start=${userId}`;
+  document.getElementById('refLinkBox').textContent = link;
+  document.getElementById('refTotal').textContent = state.refs;
+  document.getElementById('refEarned').textContent = (state.refs * 0.02 + state.refEarned).toFixed(3);
+  document.getElementById('refCount').textContent = state.refs;
+}
+
+function copyRef() {
+  const link = document.getElementById('refLinkBox').textContent;
+  navigator.clipboard?.writeText(link).catch(() => {});
+  const btn = document.getElementById('copyBtn');
+  btn.classList.add('copied');
+  btn.innerHTML = '✅ <span>' + (lang === 'ru' ? 'Скопировано' : 'Copied') + '</span>';
+  setTimeout(() => {
+    btn.classList.remove('copied');
+    btn.innerHTML = '📋 <span>' + t('copy') + '</span>';
+  }, 2000);
+  showToast(t('toast_copied'), 'green');
+}
+
+function shareRef() {
+  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  const userId = tgUser?.id || state.userId;
+  const link = `https://t.me/TonTasksBot?start=${userId}`;
+  const text = lang === 'ru'
+    ? `🎯 TonTasks — выполняй задания и зарабатывай TON!\n\nЯ уже заработал ${state.balance.toFixed(3)} TON. Присоединяйся!\n${link}`
+    : `🎯 TonTasks — complete tasks and earn TON!\n\nI already earned ${state.balance.toFixed(3)} TON. Join me!\n${link}`;
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
+  window.Telegram?.WebApp?.openTelegramLink(shareUrl) || window.open(shareUrl, '_blank');
+}
+
+function renderRefSteps() {
+  const steps = lang === 'ru' ? [
+    { icon:'🔗', name:'Скопируй ссылку', desc:'Нажми "Копировать" — ссылка содержит твой уникальный ID.', reward:'' },
+    { icon:'📤', name:'Поделись с друзьями', desc:'Отправь ссылку в WhatsApp, Telegram, VK — где угодно.', reward:'' },
+    { icon:'💎', name:'Друг регистрируется', desc:'Когда друг открывает бота по твоей ссылке — ты получаешь +0.02 TON.', reward:'+0.02 TON' },
+    { icon:'📈', name:'Бонус за активность', desc:'За каждое задание, которое выполняет твой реферал — +10% сверху автоматически.', reward:'+10%' },
+  ] : [
+    { icon:'🔗', name:'Copy your link', desc:'Click "Copy" — the link contains your unique ID.', reward:'' },
+    { icon:'📤', name:'Share with friends', desc:'Send the link on WhatsApp, Telegram, anywhere.', reward:'' },
+    { icon:'💎', name:'Friend registers', desc:'When a friend opens the bot via your link — you get +0.02 TON.', reward:'+0.02 TON' },
+    { icon:'📈', name:'Activity bonus', desc:'For every task your referral completes — +10% on top automatically.', reward:'+10%' },
+  ];
+
+  document.getElementById('refSteps').innerHTML = steps.map(s => `
+    <div class="task-card" style="cursor:default;">
+      <div class="task-icon">${s.icon}</div>
+      <div class="task-body">
+        <div class="task-name">${s.name}</div>
+        <div class="task-desc">${s.desc}</div>
+      </div>
+      ${s.reward ? `<div class="task-right"><div class="task-reward">${s.reward}</div></div>` : ''}
+    </div>
+  `).join('');
+}
+
+/* =========================================================
+   LEADERBOARD
+   ========================================================= */
+function renderLB() {
+  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  const myName = tgUser?.first_name || (lang === 'ru' ? 'Вы' : 'You');
+
+  const mock = [
+    { name:'CryptoKing', emoji:'👑', val:'2.450' },
+    { name:'TonMaster',  emoji:'🦁', val:'1.820' },
+    { name:'BlockChad',  emoji:'🔥', val:'1.340' },
+    { name:'SatoshiFan', emoji:'⚡', val:'0.980' },
+    { name:'DeFiWolf',   emoji:'🐺', val:'0.760' },
+    { name:'TokenHunter',emoji:'🎯', val:'0.540' },
+    { name:'Web3Kazakh', emoji:'🇰🇿', val:'0.430' },
+    { name:myName,       emoji:'👤', val:state.balance.toFixed(3), me:true },
+  ].sort((a,b) => parseFloat(b.val)-parseFloat(a.val));
+
+  const ranks = ['gold','silver','bronze'];
+  document.getElementById('lbList').innerHTML = mock.map((u,i) => `
+    <div class="lb-item${u.me?' me':''}">
+      <div class="lb-rank${i<3?' '+ranks[i]:''}">
+        ${i===0?'🥇':i===1?'🥈':i===2?'🥉':`#${i+1}`}
+      </div>
+      <div class="lb-avatar">${u.emoji}</div>
+      <div class="lb-name">${u.name}${u.me?' ('+( lang==='ru'?'вы':'you')+')':''}</div>
+      <div class="lb-val">${u.val} TON</div>
+    </div>
+  `).join('');
+}
+
+/* =========================================================
+   PROFILE
+   ========================================================= */
+function renderProfile() {
+  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  const name = tgUser?.first_name
+    ? tgUser.first_name + (tgUser.last_name ? ' '+tgUser.last_name : '')
+    : (lang === 'ru' ? 'Игрок' : 'Player');
+
+  document.getElementById('profileName').textContent = name;
+
+  // level
+  const bal = state.balance;
+  let lvl = lang === 'ru'
+    ? (bal<0.1?'⚡ НОВИЧОК':bal<0.5?'🔥 ПРОДВИНУТЫЙ':bal<2?'💎 ЭКСПЕРТ':'👑 ЛЕГЕНДА')
+    : (bal<0.1?'⚡ BEGINNER':bal<0.5?'🔥 ADVANCED':bal<2?'💎 EXPERT':'👑 LEGEND');
+  document.getElementById('profileAvatar').textContent = bal<0.1?'👤':bal<0.5?'🔥':bal<2?'💎':'👑';
+  document.querySelector('.profile-level').textContent = lvl;
+
+  const stats = [
+    { icon:'💎', val: state.balance.toFixed(3)+' TON', label: lang==='ru'?'Баланс':'Balance' },
+    { icon:'⚡', val: state.tasksDone.length, label: lang==='ru'?'Заданий':'Tasks Done' },
+    { icon:'🔥', val: state.streak, label: lang==='ru'?'Макс. стрик':'Best Streak' },
+    { icon:'👥', val: state.refs, label: lang==='ru'?'Рефералы':'Referrals' },
+  ];
+  document.getElementById('profileStats').innerHTML = stats.map(s => `
+    <div class="stat-card">
+      <div class="sc-icon">${s.icon}</div>
+      <div class="sc-val">${s.val}</div>
+      <div class="sc-label">${s.label}</div>
+    </div>
+  `).join('');
+
+  const ach = lang === 'ru' ? [
+    { icon:'🌅', name:'Первый шаг', desc:'Открыл TonTasks впервые', done:true },
+    { icon:'🔥', name:'Стрик 3 дня', desc:'3 дня подряд чек-ин', done:state.streak>=3 },
+    { icon:'💎', name:'Первый TON', desc:'Заработал 0.1 TON', done:state.balance>=0.1 },
+    { icon:'👑', name:'Богатый рефер', desc:'5+ рефералов приглашено', done:state.refs>=5 },
+  ] : [
+    { icon:'🌅', name:'First Step', desc:'Opened TonTasks for the first time', done:true },
+    { icon:'🔥', name:'3-Day Streak', desc:'Check-in 3 days in a row', done:state.streak>=3 },
+    { icon:'💎', name:'First TON', desc:'Earned 0.1 TON', done:state.balance>=0.1 },
+    { icon:'👑', name:'Referral King', desc:'5+ referrals invited', done:state.refs>=5 },
+  ];
+
+  document.getElementById('achieveList').innerHTML = ach.map(a => `
+    <div class="task-card${a.done?'':' locked'}" style="cursor:default;opacity:${a.done?1:0.4}">
+      <div class="task-icon">${a.icon}</div>
+      <div class="task-body">
+        <div class="task-name">${a.name}</div>
+        <div class="task-desc">${a.desc}</div>
+      </div>
+      <div class="task-right">
+        <div class="task-reward" style="${a.done?'':'opacity:0.4'}">${a.done?'✅':'🔒'}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* =========================================================
+   RENDER ALL
+   ========================================================= */
+function renderAll() {
+  renderBalance();
+  renderTasks();
+  renderStreak();
+  renderRef();
+  renderRefSteps();
+  renderLB();
+  renderProfile();
+  applyI18n();
+}
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+function switchPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = type==='green'?'rgba(16,185,129,0.4)':type==='gold'?'rgba(245,158,11,0.4)':'var(--border2)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* =========================================================
+   TELEGRAM INIT
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => {
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor('#090d12');
+    tg.setBackgroundColor('#090d12');
+  }
+
+  // close modal on overlay click
+  document.getElementById('taskModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  renderAll();
+});
+</script>
+</body>
+</html>
